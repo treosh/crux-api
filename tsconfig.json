@@ -4,6 +4,7 @@
     "moduleResolution": "nodenext",
     "module": "nodenext",
     "target": "esnext",
+    "types": ["node"],
     "esModuleInterop": true,
     "allowJs": true,
     "checkJs": true,

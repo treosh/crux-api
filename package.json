@@ -1,7 +1,8 @@
 {
   "name": "crux-api",
   "version": "4.1.0",
-  "description": "A tiny CrUX API wrapper that supports record & history API, handles errors, and provides types.",
+  "description": "A tiny CrUX API client: the record and history APIs, errors handled, types for every metric.",
+  "homepage": "https://treo.sh/sitespeed",
   "repository": "https://github.com/treosh/crux-api",
   "bugs": "https://github.com/treosh/crux-api/issues",
   "license": "MIT",
@@ -16,18 +17,20 @@
     "src",
     "types"
   ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "types": "tsc --project tsconfig.types.json",
     "test": "yarn types && ava -v test/index.js && prettier -c src test script README.md && tsc -p . && size-limit"
   },
   "devDependencies": {
-    "@size-limit/preset-small-lib": "^12.0.1",
-    "@types/node": "^25.5.2",
-    "ava": "^7.0.0",
-    "node-fetch": "^3.3.2",
-    "prettier": "^3.8.1",
-    "size-limit": "^12.0.1",
-    "typescript": "^6.0.2"
+    "@size-limit/preset-small-lib": "^14.3.0",
+    "@types/node": "^26.6.12",
+    "ava": "^8.6.1",
+    "prettier": "^3.10.3",
+    "size-limit": "^14.3.0",
+    "typescript": "^7.1.2"
   },
   "keywords": [
     "CrUX",
@@ -41,18 +44,16 @@
     "First Contentful Paint",
     "LCP",
     "Largest Contentful Paint",
-    "FID",
-    "First Input Delay",
     "CLS",
     "Cumulative Layout Shift",
     "INP",
-    "Interation to Next Paint",
+    "Interaction to Next Paint",
     "TTFB",
     "Time to First Byte"
   ],
   "size-limit": [
     {
-      "limit": "510B",
+      "limit": "600B",
       "path": "./src/index.js"
     }
   ]

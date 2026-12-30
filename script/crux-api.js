@@ -2,7 +2,6 @@
 // • CRUX_KEY='...' node script/crux-api.js history '{"url": "https://www.apple.com/", "formFactor": "PHONE" }' > results/history-apple.json
 // • CRUX_KEY='...' node script/crux-api.js record '{"url": "https://github.com/marketplace?type=actions", "formFactor": "DESKTOP" }' > results/record-github-marketplace.json
 
-import nodeFetch from 'node-fetch'
 import { createQueryRecord, createQueryHistoryRecord } from '../src/index.js'
 
 const key = process.env.CRUX_KEY || 'no-key'
@@ -11,7 +10,7 @@ const params = JSON.parse(process.argv[3] || '')
 
 try {
   const createMethod = apiMethod === 'record' ? createQueryRecord : createQueryHistoryRecord
-  const queryMethod = createMethod({ key, fetch: nodeFetch })
+  const queryMethod = createMethod({ key })
   const res = await queryMethod(params)
   console.log(JSON.stringify(res, null, '  '))
 } catch (err) {
