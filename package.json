@@ -20,14 +20,14 @@
   "engines": {
     "node": ">=18"
   },
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "types": "tsc --project tsconfig.types.json",
-    "test": "yarn types && ava -v test/index.js && prettier -c src test script README.md && tsc -p . && size-limit"
+    "test": "pnpm types && node --test && prettier -c src test script README.md && tsc -p . && size-limit"
   },
   "devDependencies": {
     "@size-limit/preset-small-lib": "^14.3.0",
     "@types/node": "^26.6.12",
-    "ava": "^8.6.1",
     "prettier": "^3.10.3",
     "size-limit": "^14.3.0",
     "typescript": "^7.1.2"
