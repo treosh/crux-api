@@ -14,7 +14,7 @@ Each CrUX API query covers one site or page, and the history goes back 40 weekly
 - TypeScript types for the options, the responses, and [all 22 metrics](#metrics);
 - Isomorphic: works in browsers and in Node.js 18 or newer;
 - Returns `null` for `404 (chrome ux report data not found)`;
-- Retries automatically when it hits the rate limit, `429 (RESOURCE_EXHAUSTED)`;
+- Retries automatically when it hits the rate limit, `429 (RESOURCE_EXHAUSTED)`, or when Google is unavailable, `503 (UNAVAILABLE)`;
 - Includes a helper that normalizes a URL the way the CrUX API does.
 
 ## Usage
@@ -212,10 +212,11 @@ The CrUX API allows [150 queries per minute](https://developer.chrome.com/docs/c
 | `400 INVALID_ARGUMENT`   | throws                                                                  |
 | `403 PERMISSION_DENIED`  | throws                                                                  |
 | `404 NOT_FOUND`          | returns `null`                                                          |
-| `429 RESOURCE_EXHAUSTED` | waits up to a minute and tries again, 10 times at most, and then throws |
-| `5xx`                    | throws                                                                  |
+| `429 RESOURCE_EXHAUSTED` | waits up to a minute and tries again, 20 times at most, and then throws |
+| `503 UNAVAILABLE`        | does the same, 5 times at most                                          |
+| other `5xx`              | throws                                                                  |
 
-Google's messages for a `400` include `API key not valid. Please pass a valid API key.`, `invalid metric(s): ["first_input_delay"]`, `invalid url: "github.com"`, and `invalid collection_period_count: 41`. For a `400` or `403`, the message of the thrown error is Google's `error` object as a JSON string.
+Google's messages for a `400` include `API key not valid. Please pass a valid API key.`, `invalid metric(s): ["first_input_delay"]`, `invalid url: "github.com"`, and `invalid collection_period_count: 41`. The thrown error has the response's status in `code`. For a `400`, `403`, or `429`, its message is Google's `error` object as a JSON string, and `status` is Google's name for the error, like `INVALID_ARGUMENT`.
 
 If you know of other responses, please [submit an issue](https://github.com/treosh/crux-api/issues).
 

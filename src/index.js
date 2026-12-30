@@ -1,6 +1,3 @@
-const maxRetries = 10
-const maxRetryTimeout = 60 * 1000 // 60s
-
 /**
  * @typedef {{ key: string, fetch?: Fetch }} CreateOptions
  * @typedef {(url: string, init: { method: string, body: string }) => Promise<{ status: number, json: () => Promise<any> }>} Fetch
@@ -139,16 +136,20 @@ function createQueryCruxApi(createOptions) {
   async function queryCruxApi(queryOptions, retryCounter = 1) {
     const apiEndpoint = `https://chromeuxreport.googleapis.com/v1/records:${apiMethod}?key=${key}`
     const res = await fetch(apiEndpoint, { method: 'POST', body: JSON.stringify(queryOptions) })
-    if (res.status >= 500) throw new Error(`Invalid CrUX API status: ${res.status}`)
+    const code = res.status
+    if (retryCounter <= (code === 429 ? 20 : code === 503 ? 5 : 0)) {
+      await waitToRetry(retryCounter)
+      return queryCruxApi(queryOptions, retryCounter + 1)
+    }
+    if (code >= 500) throw Object.assign(new Error(`Invalid CrUX API status: ${code}`), { code })
 
     const json = await res.json()
-    if (json && json.error) {
-      const { error } = /** @type {ErrorResponse} */ (json)
-      if (error.code === 404) return null
-      if (error.code === 429) return retryAfterTimeout(retryCounter, () => queryCruxApi(queryOptions, retryCounter + 1))
-      throw new Error(key ? JSON.stringify(error) : noKeyMessage(queryOptions))
+    if (json?.error) {
+      const { code, status } = /** @type {ErrorResponse} */ (json).error
+      if (code === 404) return null
+      throw Object.assign(new Error(key ? JSON.stringify(json.error) : noKeyMessage(queryOptions)), { code, status })
     }
-    if (!json || (json && !json.record.key)) throw new Error(`Invalid response: ${JSON.stringify(json)}`)
+    if (!json?.record?.key) throw new Error(`Invalid response: ${JSON.stringify(json)}`)
     return json
   }
 }
@@ -178,19 +179,12 @@ export function normalizeUrl(url) {
 }
 
 /**
- * Waits for a random time, from 1ms to `maxRetryTimeout`, and tries again.
- * The random logic is based on: https://stackoverflow.com/a/29246176
+ * Google counts the quota per minute, so the wait grows to a minute: up to 10s, 20s, 40s, and then 60s.
+ * It is random to keep parallel queries from coming back all at once.
  *
  * @param {number} retryCounter
- * @param {function} request
  */
 
-export async function retryAfterTimeout(retryCounter, request) {
-  if (retryCounter <= maxRetries) {
-    const timeout = Math.floor(Math.random() * maxRetryTimeout) + 1
-    await new Promise((resolve) => setTimeout(resolve, timeout))
-    return request()
-  } else {
-    throw new Error('Max retries reached')
-  }
+function waitToRetry(retryCounter) {
+  return new Promise((resolve) => setTimeout(resolve, Math.random() * Math.min(60, 5 * 2 ** retryCounter) * 1000))
 }
