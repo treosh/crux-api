@@ -1,11 +1,11 @@
 # crux-api
 
-> A tiny [CrUX API](https://developer.chrome.com/docs/crux/api) client: the record and history APIs, error handling, and types for every metric.
+> A tiny [CrUX API](https://developer.chrome.com/docs/crux/api) client that supports the record and history APIs, error handling, and types for every metric.
 
 **Motivation**: The [CrUX API](https://developer.chrome.com/docs/crux/api) is a fantastic way to get real-user data without installing any script.
 While using it in [Treo](https://treo.sh), we ran into a few complex cases: API errors, rate limits, missing data, URL normalization, and types. We built `crux-api` to make them easy.
 
-Each CrUX API query covers one site or page, and the history goes back 40 weekly periods at most. To compare rivals, study whole markets, or get any site's data since 2021, see the [Treo Site Speed API](https://treo.sh/sitespeed).
+Each CrUX API query covers one site or page, and the history goes back 40 weekly periods at most. To compare competitors, study whole markets, or get any site's data since 2021, see the [Treo Site Speed API](https://treo.sh/sitespeed).
 
 **Features**:
 
@@ -147,7 +147,7 @@ The rest of the text covers the last 13 months and up to 20 countries. For a sin
 
 Without a key, `crux-api` throws an error that includes the Treo Site Speed address for the site or page you asked for.
 
-To get the numbers in code without a Google Cloud project, use the [Treo Site Speed API](https://treo.sh/key): its free key needs only a Google or GitHub account. It also compares rivals and covers whole markets.
+To get the numbers in code without a Google Cloud project, use the [Treo Site Speed API](https://treo.sh/key): its free key needs only a Google or GitHub account. It also compares competitors and covers whole markets.
 
 ## API
 
@@ -193,7 +193,7 @@ console.log(normalizeUrl('https://github.com')) // https://github.com/
 
 ### Metrics
 
-Every metric is optional in the types: Google returns only those it has enough data for.
+Every metric is optional in the types: Google returns only those it has enough data for. Import the types by name: `import type { SuccessResponse, HistoryResponse, MetricName } from 'crux-api'`.
 
 - Histogram and p75, in ms: `largest_contentful_paint`, `interaction_to_next_paint`, `first_contentful_paint`, `experimental_time_to_first_byte`, `round_trip_time`;
 - Histogram and p75, as strings like `"0.01"`: `cumulative_layout_shift`;
@@ -216,14 +216,18 @@ The CrUX API allows [150 queries per minute](https://developer.chrome.com/docs/c
 | `503 UNAVAILABLE`        | does the same, 5 times at most                                          |
 | other `5xx`              | throws                                                                  |
 
-Google's messages for a `400` include `API key not valid. Please pass a valid API key.`, `invalid metric(s): ["first_input_delay"]`, `invalid url: "github.com"`, and `invalid collection_period_count: 41`. The thrown error has the response's status in `code`. For a `400`, `403`, or `429`, its message is Google's `error` object as a JSON string, and `status` is Google's name for the error, like `INVALID_ARGUMENT`.
+If the quota stays exhausted, a query takes about 9 minutes to throw.
+
+Google's messages for a `400` include `API key not valid. Please pass a valid API key.`, `invalid metric(s): ["first_input_delay"]`, `invalid url: "github.com"`, and `invalid collection_period_count: 41`.
+
+A thrown error has the response's status in `code`. For a `400`, `403`, or `429`, it also has Google's name for the error in `status`, like `INVALID_ARGUMENT`, and its message is Google's `error` object as a JSON string. Without a key, the message says [where to get one](#no-api-key).
 
 If you know of other responses, please [submit an issue](https://github.com/treosh/crux-api/issues).
 
 ## Credits
 
 [**Treo Site Speed API**](https://treo.sh/sitespeed)<br>
-The real speed of 18 million websites, from Google's data: any site since 2021, its rivals, whole markets.
+The real speed of 18 million websites, from Google's data: any site since 2021, its competitors and whole markets.
 
 [![](https://github.com/treosh/crux-api/actions/workflows/main.yml/badge.svg)](https://github.com/treosh/crux-api/actions/workflows/main.yml)
 [![](https://img.shields.io/npm/v/crux-api.svg)](https://npmjs.org/package/crux-api)

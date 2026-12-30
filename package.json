@@ -1,7 +1,7 @@
 {
   "name": "crux-api",
   "version": "4.1.0",
-  "description": "A tiny CrUX API client: the record and history APIs, errors handled, types for every metric.",
+  "description": "A tiny CrUX API client that supports the record and history APIs, error handling, and types for every metric.",
   "homepage": "https://treo.sh/sitespeed",
   "repository": "https://github.com/treosh/crux-api",
   "bugs": "https://github.com/treosh/crux-api/issues",
