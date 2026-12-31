@@ -1,13 +1,10 @@
 {
   "compilerOptions": {
     "noEmit": true,
-    "moduleResolution": "nodenext",
     "module": "nodenext",
-    "target": "esnext",
-    "esModuleInterop": true,
+    "types": ["node"],
     "allowJs": true,
     "checkJs": true,
-    "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },

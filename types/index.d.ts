@@ -1,14 +1,18 @@
 /**
- * @typedef {{ key: string, fetch?: function }} CreateOptions
- * @typedef {{ url?: string, origin?: string, formFactor?: FormFactor, metrics?: string[] }} QueryRecordOptions
- * @typedef { QueryRecordOptions & { collectionPeriodCount?: number }} QueryHistoryRecordOptions
+ * @typedef {{ key: string, fetch?: Fetch }} CreateOptions
+ * @typedef {(url: string, init: { method: string, body: string }) => Promise<{ status: number, json: () => Promise<any> }>} Fetch
+ * @typedef {{ url?: string, origin?: string, formFactor?: FormFactor, metrics?: (MetricName | (string & {}))[] }} QueryRecordOptions
+ * @typedef {QueryRecordOptions & { collectionPeriodCount?: number }} QueryHistoryRecordOptions
  * @typedef {'ALL_FORM_FACTORS' | 'PHONE' | 'DESKTOP' | 'TABLET'} FormFactor
+ * @typedef {keyof SuccessResponse['record']['metrics']} MetricName
  * @typedef {{ percentiles: { p75: number } }} PercentileValue
- * @typedef {{ histogram: { start: number | string, end: number | string, density: number }[], percentiles: { p75: number | string } }} MetricValue
- * @typedef {{ histogram: { start: string, end: string, density: number }[], percentiles: { p75: string } }} MetricStringValue
+ * @typedef {{ percentiles: { p75: string } }} PercentileStringValue
+ * @typedef {{ histogram: { start: number, end?: number, density: number }[], percentiles: { p75: number } }} MetricValue
+ * @typedef {{ histogram: { start: string, end?: string, density: number }[], percentiles: { p75: string } }} MetricStringValue
  * @typedef {{ fractions: { desktop: number, phone: number, tablet: number } }} FormFactorFractionValue
- * @typedef {{ fractions: { image: number, text: number } }} NavigationTypesFractionValue
- * @typedef {{ fractions: { navigate: number, navigate_cache: number, back_forward: number, back_forward_cache: number, reload: number, restore: number, prerender: number } }} ResourceTypesFractionValue
+ * @typedef {{ fractions: { navigate: number, navigate_cache: number, back_forward: number, back_forward_cache: number, reload: number, restore: number, prerender: number } }} NavigationTypesFractionValue
+ * @typedef {{ fractions: NavigationTypesFractionValue['fractions'] & { soft_navigate: number } }} SoftNavigationTypesFractionValue
+ * @typedef {{ fractions: { image: number, text: number } }} ResourceTypesFractionValue
  * @typedef {{ year: number, month: number, day: number }} MetricDate
  * @typedef {{ firstDate: MetricDate, lastDate: MetricDate }} CollectionPeriod
  * @typedef {{ error: { code: number, message: string, status: string } }} ErrorResponse
@@ -28,12 +32,21 @@
  *        round_trip_time?: MetricValue,
  *        form_factors?: FormFactorFractionValue,
  *        navigation_types?: NavigationTypesFractionValue,
- *        largest_contentful_paint_resource_type: ResourceTypesFractionValue,
- *        largest_contentful_paint_image_time_to_first_byte: PercentileValue,
- *        largest_contentful_paint_image_resource_load_delay: PercentileValue,
- *        largest_contentful_paint_image_resource_load_duration: PercentileValue,
- *        largest_contentful_paint_image_element_render_delay: PercentileValue,
- *      }
+ *        largest_contentful_paint_resource_type?: ResourceTypesFractionValue,
+ *        largest_contentful_paint_image_time_to_first_byte?: PercentileValue,
+ *        largest_contentful_paint_image_resource_load_delay?: PercentileValue,
+ *        largest_contentful_paint_image_resource_load_duration?: PercentileValue,
+ *        largest_contentful_paint_image_element_render_delay?: PercentileValue,
+ *        experimental_first_contentful_paint_with_softnavs?: MetricValue,
+ *        experimental_largest_contentful_paint_with_softnavs?: MetricValue,
+ *        experimental_cumulative_layout_shift_with_softnavs?: MetricStringValue,
+ *        experimental_interaction_to_next_paint_with_softnavs?: MetricValue,
+ *        experimental_navigation_types_with_softnavs?: SoftNavigationTypesFractionValue,
+ *        experimental_ad_count?: PercentileStringValue,
+ *        experimental_ad_density?: PercentileValue,
+ *        experimental_ad_cpu?: PercentileValue,
+ *        experimental_ad_kilobytes?: PercentileValue,
+ *      },
  *      collectionPeriod: CollectionPeriod
  *    },
  *    urlNormalizationDetails?: {
@@ -42,20 +55,16 @@
  *    },
  * }} SuccessResponse
  *
- * @typedef {(?number | string)[]} PercentileValues
- * @typedef {{ start: number, end?: number, densities: (number | 'NaN')[] }} HistorgramTimeserie
- * @typedef {{
- *    histogramTimeseries: HistorgramTimeserie[],
- *    percentilesTimeseries: { p75s: PercentileValues }
- * }} HistoryValue
- *
  * @typedef {number | 'NaN'} DensityValue
  * @typedef {{ fractions: DensityValue[] }} Fractions
- * @typedef {Object<string, Fractions>} FractionTimeseries
+ * @typedef {{ percentilesTimeseries: { p75s: (number | null)[] } }} HistoryPercentile
+ * @typedef {{ percentilesTimeseries: { p75s: (string | null)[] } }} HistoryStringPercentile
+ * @typedef {HistoryPercentile & { histogramTimeseries: { start: number, end?: number, densities: DensityValue[] }[] }} HistoryValue
+ * @typedef {HistoryStringPercentile & { histogramTimeseries: { start: string, end?: string, densities: DensityValue[] }[] }} HistoryStringValue
  * @typedef {{ desktop: Fractions, phone: Fractions, tablet: Fractions }} FormFactorsFractionTimeseries
- * @typedef {{ back_forward_cache: Fractions, prerender: Fractions, navigate: Fractions, navigate_cache: Fractions, reload: Fractions, restore: Fractions, back_forward: Fractions }} NavigationTypesFractionTimeseries
+ * @typedef {{ navigate: Fractions, navigate_cache: Fractions, back_forward: Fractions, back_forward_cache: Fractions, reload: Fractions, restore: Fractions, prerender: Fractions }} NavigationTypesFractionTimeseries
+ * @typedef {NavigationTypesFractionTimeseries & { soft_navigate: Fractions }} SoftNavigationTypesFractionTimeseries
  * @typedef {{ image: Fractions, text: Fractions }} ResourceTypesFractionTimeseries
- * @typedef {{ percentilesTimeseries: { p75s: (?number)[] } }} HistoryPercentile
  * @typedef {{
  *    record: {
  *      key: {
@@ -66,18 +75,27 @@
  *      metrics: {
  *        first_contentful_paint?: HistoryValue,
  *        largest_contentful_paint?: HistoryValue,
- *        cumulative_layout_shift?: HistoryValue,
+ *        cumulative_layout_shift?: HistoryStringValue,
  *        interaction_to_next_paint?: HistoryValue,
  *        experimental_time_to_first_byte?: HistoryValue,
  *        round_trip_time?: HistoryValue,
  *        form_factors?: { fractionTimeseries: FormFactorsFractionTimeseries },
  *        navigation_types?: { fractionTimeseries: NavigationTypesFractionTimeseries },
- *        largest_contentful_paint_resource_type: { fractionTimeseries: ResourceTypesFractionTimeseries },
- *        largest_contentful_paint_image_time_to_first_byte: HistoryPercentile,
- *        largest_contentful_paint_image_resource_load_delay: HistoryPercentile,
- *        largest_contentful_paint_image_resource_load_duration: HistoryPercentile,
- *        largest_contentful_paint_image_element_render_delay: HistoryPercentile,
- *      }
+ *        largest_contentful_paint_resource_type?: { fractionTimeseries: ResourceTypesFractionTimeseries },
+ *        largest_contentful_paint_image_time_to_first_byte?: HistoryPercentile,
+ *        largest_contentful_paint_image_resource_load_delay?: HistoryPercentile,
+ *        largest_contentful_paint_image_resource_load_duration?: HistoryPercentile,
+ *        largest_contentful_paint_image_element_render_delay?: HistoryPercentile,
+ *        experimental_first_contentful_paint_with_softnavs?: HistoryValue,
+ *        experimental_largest_contentful_paint_with_softnavs?: HistoryValue,
+ *        experimental_cumulative_layout_shift_with_softnavs?: HistoryStringValue,
+ *        experimental_interaction_to_next_paint_with_softnavs?: HistoryValue,
+ *        experimental_navigation_types_with_softnavs?: { fractionTimeseries: SoftNavigationTypesFractionTimeseries },
+ *        experimental_ad_count?: HistoryStringPercentile,
+ *        experimental_ad_density?: HistoryPercentile,
+ *        experimental_ad_cpu?: HistoryPercentile,
+ *        experimental_ad_kilobytes?: HistoryPercentile,
+ *      },
  *      collectionPeriods: CollectionPeriod[]
  *    },
  *    urlNormalizationDetails?: {
@@ -86,57 +104,52 @@
  *    },
  * }} HistoryResponse
  */
-/** @param {CreateOptions} createOptions @return {function(QueryRecordOptions): Promise<SuccessResponse | null>} */
-export function createQueryRecord(createOptions: CreateOptions): (arg0: QueryRecordOptions) => Promise<SuccessResponse | null>;
-/** @param {CreateOptions} createOptions @return {function(QueryHistoryRecordOptions): Promise<HistoryResponse | null>} */
-export function createQueryHistoryRecord(createOptions: CreateOptions): (arg0: QueryHistoryRecordOptions) => Promise<HistoryResponse | null>;
-/**
- * Normalize URL to match CrUX API key.
- *
- * @param {string} url
- */
-export function normalizeUrl(url: string): string;
-/**
- * Random delay from 1ms to `maxRetryTimeout`.
- * Random logic is based on: https://stackoverflow.com/a/29246176
- *
- * @param {number} retryCounter
- * @param {function} request
- */
-export function retryAfterTimeout(retryCounter: number, request: Function): Promise<any>;
 export type CreateOptions = {
     key: string;
-    fetch?: Function;
+    fetch?: Fetch;
 };
+export type Fetch = (url: string, init: {
+    method: string;
+    body: string;
+}) => Promise<{
+    status: number;
+    json: () => Promise<any>;
+}>;
 export type QueryRecordOptions = {
     url?: string;
     origin?: string;
     formFactor?: FormFactor;
-    metrics?: string[];
+    metrics?: (MetricName | (string & {}))[];
 };
 export type QueryHistoryRecordOptions = QueryRecordOptions & {
     collectionPeriodCount?: number;
 };
-export type FormFactor = "ALL_FORM_FACTORS" | "PHONE" | "DESKTOP" | "TABLET";
+export type FormFactor = 'ALL_FORM_FACTORS' | 'PHONE' | 'DESKTOP' | 'TABLET';
+export type MetricName = keyof SuccessResponse['record']['metrics'];
 export type PercentileValue = {
     percentiles: {
         p75: number;
     };
 };
+export type PercentileStringValue = {
+    percentiles: {
+        p75: string;
+    };
+};
 export type MetricValue = {
     histogram: {
-        start: number | string;
-        end: number | string;
+        start: number;
+        end?: number;
         density: number;
     }[];
     percentiles: {
-        p75: number | string;
+        p75: number;
     };
 };
 export type MetricStringValue = {
     histogram: {
         start: string;
-        end: string;
+        end?: string;
         density: number;
     }[];
     percentiles: {
@@ -152,12 +165,6 @@ export type FormFactorFractionValue = {
 };
 export type NavigationTypesFractionValue = {
     fractions: {
-        image: number;
-        text: number;
-    };
-};
-export type ResourceTypesFractionValue = {
-    fractions: {
         navigate: number;
         navigate_cache: number;
         back_forward: number;
@@ -165,6 +172,17 @@ export type ResourceTypesFractionValue = {
         reload: number;
         restore: number;
         prerender: number;
+    };
+};
+export type SoftNavigationTypesFractionValue = {
+    fractions: NavigationTypesFractionValue['fractions'] & {
+        soft_navigate: number;
+    };
+};
+export type ResourceTypesFractionValue = {
+    fractions: {
+        image: number;
+        text: number;
     };
 };
 export type MetricDate = {
@@ -199,11 +217,20 @@ export type SuccessResponse = {
             round_trip_time?: MetricValue;
             form_factors?: FormFactorFractionValue;
             navigation_types?: NavigationTypesFractionValue;
-            largest_contentful_paint_resource_type: ResourceTypesFractionValue;
-            largest_contentful_paint_image_time_to_first_byte: PercentileValue;
-            largest_contentful_paint_image_resource_load_delay: PercentileValue;
-            largest_contentful_paint_image_resource_load_duration: PercentileValue;
-            largest_contentful_paint_image_element_render_delay: PercentileValue;
+            largest_contentful_paint_resource_type?: ResourceTypesFractionValue;
+            largest_contentful_paint_image_time_to_first_byte?: PercentileValue;
+            largest_contentful_paint_image_resource_load_delay?: PercentileValue;
+            largest_contentful_paint_image_resource_load_duration?: PercentileValue;
+            largest_contentful_paint_image_element_render_delay?: PercentileValue;
+            experimental_first_contentful_paint_with_softnavs?: MetricValue;
+            experimental_largest_contentful_paint_with_softnavs?: MetricValue;
+            experimental_cumulative_layout_shift_with_softnavs?: MetricStringValue;
+            experimental_interaction_to_next_paint_with_softnavs?: MetricValue;
+            experimental_navigation_types_with_softnavs?: SoftNavigationTypesFractionValue;
+            experimental_ad_count?: PercentileStringValue;
+            experimental_ad_density?: PercentileValue;
+            experimental_ad_cpu?: PercentileValue;
+            experimental_ad_kilobytes?: PercentileValue;
         };
         collectionPeriod: CollectionPeriod;
     };
@@ -212,24 +239,33 @@ export type SuccessResponse = {
         normalizedUrl: string;
     };
 };
-export type PercentileValues = ((number | string) | null)[];
-export type HistorgramTimeserie = {
-    start: number;
-    end?: number;
-    densities: (number | "NaN")[];
-};
-export type HistoryValue = {
-    histogramTimeseries: HistorgramTimeserie[];
-    percentilesTimeseries: {
-        p75s: PercentileValues;
-    };
-};
-export type DensityValue = number | "NaN";
+export type DensityValue = number | 'NaN';
 export type Fractions = {
     fractions: DensityValue[];
 };
-export type FractionTimeseries = {
-    [x: string]: Fractions;
+export type HistoryPercentile = {
+    percentilesTimeseries: {
+        p75s: (number | null)[];
+    };
+};
+export type HistoryStringPercentile = {
+    percentilesTimeseries: {
+        p75s: (string | null)[];
+    };
+};
+export type HistoryValue = HistoryPercentile & {
+    histogramTimeseries: {
+        start: number;
+        end?: number;
+        densities: DensityValue[];
+    }[];
+};
+export type HistoryStringValue = HistoryStringPercentile & {
+    histogramTimeseries: {
+        start: string;
+        end?: string;
+        densities: DensityValue[];
+    }[];
 };
 export type FormFactorsFractionTimeseries = {
     desktop: Fractions;
@@ -237,22 +273,20 @@ export type FormFactorsFractionTimeseries = {
     tablet: Fractions;
 };
 export type NavigationTypesFractionTimeseries = {
-    back_forward_cache: Fractions;
-    prerender: Fractions;
     navigate: Fractions;
     navigate_cache: Fractions;
+    back_forward: Fractions;
+    back_forward_cache: Fractions;
     reload: Fractions;
     restore: Fractions;
-    back_forward: Fractions;
+    prerender: Fractions;
+};
+export type SoftNavigationTypesFractionTimeseries = NavigationTypesFractionTimeseries & {
+    soft_navigate: Fractions;
 };
 export type ResourceTypesFractionTimeseries = {
     image: Fractions;
     text: Fractions;
-};
-export type HistoryPercentile = {
-    percentilesTimeseries: {
-        p75s: (number | null)[];
-    };
 };
 export type HistoryResponse = {
     record: {
@@ -264,7 +298,7 @@ export type HistoryResponse = {
         metrics: {
             first_contentful_paint?: HistoryValue;
             largest_contentful_paint?: HistoryValue;
-            cumulative_layout_shift?: HistoryValue;
+            cumulative_layout_shift?: HistoryStringValue;
             interaction_to_next_paint?: HistoryValue;
             experimental_time_to_first_byte?: HistoryValue;
             round_trip_time?: HistoryValue;
@@ -274,13 +308,24 @@ export type HistoryResponse = {
             navigation_types?: {
                 fractionTimeseries: NavigationTypesFractionTimeseries;
             };
-            largest_contentful_paint_resource_type: {
+            largest_contentful_paint_resource_type?: {
                 fractionTimeseries: ResourceTypesFractionTimeseries;
             };
-            largest_contentful_paint_image_time_to_first_byte: HistoryPercentile;
-            largest_contentful_paint_image_resource_load_delay: HistoryPercentile;
-            largest_contentful_paint_image_resource_load_duration: HistoryPercentile;
-            largest_contentful_paint_image_element_render_delay: HistoryPercentile;
+            largest_contentful_paint_image_time_to_first_byte?: HistoryPercentile;
+            largest_contentful_paint_image_resource_load_delay?: HistoryPercentile;
+            largest_contentful_paint_image_resource_load_duration?: HistoryPercentile;
+            largest_contentful_paint_image_element_render_delay?: HistoryPercentile;
+            experimental_first_contentful_paint_with_softnavs?: HistoryValue;
+            experimental_largest_contentful_paint_with_softnavs?: HistoryValue;
+            experimental_cumulative_layout_shift_with_softnavs?: HistoryStringValue;
+            experimental_interaction_to_next_paint_with_softnavs?: HistoryValue;
+            experimental_navigation_types_with_softnavs?: {
+                fractionTimeseries: SoftNavigationTypesFractionTimeseries;
+            };
+            experimental_ad_count?: HistoryStringPercentile;
+            experimental_ad_density?: HistoryPercentile;
+            experimental_ad_cpu?: HistoryPercentile;
+            experimental_ad_kilobytes?: HistoryPercentile;
         };
         collectionPeriods: CollectionPeriod[];
     };
@@ -289,3 +334,13 @@ export type HistoryResponse = {
         normalizedUrl: string;
     };
 };
+/** @param {CreateOptions} createOptions @return {(queryOptions: QueryRecordOptions) => Promise<SuccessResponse | null>} */
+export declare function createQueryRecord(createOptions: CreateOptions): (queryOptions: QueryRecordOptions) => Promise<SuccessResponse | null>;
+/** @param {CreateOptions} createOptions @return {(queryOptions: QueryHistoryRecordOptions) => Promise<HistoryResponse | null>} */
+export declare function createQueryHistoryRecord(createOptions: CreateOptions): (queryOptions: QueryHistoryRecordOptions) => Promise<HistoryResponse | null>;
+/**
+ * Normalizes a URL to match `record.key.url` in the CrUX API.
+ *
+ * @param {string} url
+ */
+export declare function normalizeUrl(url: string): string;

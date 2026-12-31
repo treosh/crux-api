@@ -1,15 +1,16 @@
 name: CI
 on: push
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
         with:
-          node-version: 24
-          cache: 'yarn'
-      - run: yarn install --frozen-lockfile
-      - run: yarn test
+          runtime: node@24
+          cache: true
+      - run: pnpm test
         env:
           CRUX_KEY: ${{ secrets.CRUX_KEY }}
